@@ -212,28 +212,53 @@ with comparisons:
     st.table(base_report)
 
 with methodology:
-    st.subheader("Strategy, methodology and risks")
+    st.subheader("Strategy and investor fit")
     st.write(
-        "The strategy is designed for defensive equity investors, including retirees and pension funds with a horizon of 10 years or more. They prioritize smaller losses in market declines and accept lagging in strong bull markets. "
-        "The portfolio ranks nine U.S. sector ETFs by beta against SPY using monthly excess returns. "
-        "It starts with equal weights in the lowest-beta sectors after each rebalance. Quarterly portfolios "
-        "rebalance at quarter boundaries and weights drift between trades. Under borrowing constraints, investors "
-        "may bid up high-beta stocks, while benchmarked managers may avoid low-beta stocks."
+        "This long-only, unlevered U.S. equity strategy is designed for drawdown-averse investors "
+        "with a horizon of at least 10 years. It aims to reduce losses in market declines and can "
+        "lag in strong bull markets. Research on low-beta investing motivates the test, but evidence "
+        "from leveraged long–short stock portfolios does not establish that a long-only sector "
+        "portfolio will earn positive alpha."
+    )
+
+    st.subheader("Signals and benchmarks")
+    st.write(
+        "At each rebalance, the portfolio equally weights the sectors with the lowest trailing "
+        "betas against SPY. Beta is estimated from monthly excess returns through the signal month. "
+        "The trade is assumed to occur at that month’s close, and the new weights earn the following "
+        "month’s return. Quarterly weights drift between trades."
     )
     st.write(
-        "ETF returns use Yahoo Finance adjusted month-end closes. The sample ends in December 2025. "
-        "FRED’s monthly 3-month T-bill rate (TB3MS) is divided by 1200 to estimate the "
-        "one-month cash return. The beta-matched benchmark updates monthly and invests the portfolio’s "
-        "estimated beta in SPY, with the balance in T-bills. Matching the estimated beta puts both portfolios "
-        "on a similar market-risk footing at the start of each month. Exposures are uncapped."
+        "The beta-matched benchmark resets monthly. Its SPY weight is the holdings-weighted average "
+        "of trailing sector betas available at the signal date. The balance earns the T-bill proxy. "
+        "The benchmark weight is uncapped."
+    )
+
+    st.subheader("Data and trading costs")
+    st.write(
+        "Yahoo Finance supplies dividend-adjusted monthly prices. Returns begin in January 1999, "
+        "the full-period base case begins in January 2002, and interactive comparisons use "
+        "January 2004–December 2025. The group notebook approximates the monthly cash return by "
+        "dividing FRED’s same-month average three-month T-bill yield (TB3MS, in percent) by 1,200. "
+        "The published average is a proxy for the month’s cash return."
     )
     st.write(
-        "Alpha is the annualized intercept on monthly excess returns. Sharpe uses excess returns over T-bills. "
-        "Average return is annualized arithmetically. Trades are assumed to execute at the signal close. "
-        "Trading costs apply to the sum of absolute trades from drifted weights, excluding initial entry and benchmark costs. Taxes are excluded. Risks include sector concentration, rate sensitivity, noisy beta "
-        "estimates, crowding and lag in strong bull markets. Utilities and staples can be sensitive to rising rates. "
-        "Selection uses raw beta estimates. The universe excludes XLRE and XLC for lack of full history. "
-        "Sector composition changed when communication services was carved out in 2018 and Visa and Mastercard "
-        "moved from technology to financials in 2023."
+        "Turnover adds purchases and sales relative to weights after market drift. The selected "
+        "one-way cost times turnover is subtracted from the gross monthly portfolio return. "
+        "The model excludes initial entry costs, benchmark trading costs and taxes."
+    )
+
+    st.subheader("Reading the results")
+    st.write(
+        "Alpha is the annualized regression intercept on monthly excess returns versus SPY. "
+        "Its t-statistic uses conventional OLS standard errors. Sharpe measures excess return per "
+        "unit of excess-return volatility. Information ratio measures active return per unit of "
+        "tracking error. Persistent holdings can make the strategy behave like a defensive sector tilt."
+    )
+    st.write(
+        "Key risks include sector concentration, interest-rate sensitivity, noisy beta estimates, "
+        "and crowding. XLRE and XLC are excluded for lack of full history. Sector composition changed "
+        "with the 2018 communications carve-out and the 2023 move of Visa and Mastercard from "
+        "technology to financials."
     )
     st.caption("Black, Jensen & Scholes (1972) · Baker, Bradley & Wurgler (2011) · Frazzini & Pedersen (2014)")
