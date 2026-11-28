@@ -2,7 +2,8 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
-from strategy_v2 import BETA_BENCHMARK, SECTORS, backtest, load_prices, load_risk_free, performance
+from app_backtest import BETA_BENCHMARK, SECTORS, backtest, performance
+from group_backtest import load_inputs
 
 st.set_page_config(page_title="Low-Beta Sectors", layout="wide")
 st.markdown("""
@@ -61,15 +62,15 @@ with st.container(key="controls"):
 
 @st.cache_data(ttl=3600, show_spinner="Fetching Yahoo Finance and FRED data…")
 def load_data():
-    return load_prices(), load_risk_free()
+    return load_inputs()
 
 
 try:
-    prices, rates = load_data()
+    sector_returns, rates, spy = load_data()
     growth, returns, weights, rolling_beta, bills, gross, turnover = backtest(
-        prices, rates, lookback, count, frequency, cost_bp=cost_bp, details=True,
+        sector_returns, rates, spy, lookback, count, frequency, cost_bp=cost_bp, details=True,
     )
-except (ValueError, OSError) as exc:
+except (ValueError, OSError, KeyError) as exc:
     st.error(f"Unable to load the backtest. {exc}")
     st.stop()
 
@@ -179,7 +180,7 @@ with comparisons:
     comparison_rows = {}
     for schedule in ("Monthly", "Quarterly"):
         _, net, _, _, rf, before_cost, traded = backtest(
-            prices, rates, lookback, count, schedule, cost_bp=cost_bp, details=True,
+            sector_returns, rates, spy, lookback, count, schedule, cost_bp=cost_bp, details=True,
         )
         before = performance(before_cost, rf)
         after = performance(net, rf)
@@ -197,13 +198,13 @@ with comparisons:
     for window in (24, 36, 60):
         robust[f"{window} months"] = {}
         for sectors in range(2, 6):
-            _, net, _, _, rf = backtest(prices, rates, window, sectors, frequency, cost_bp=cost_bp)
+            _, net, _, _, rf = backtest(sector_returns, rates, spy, window, sectors, frequency, cost_bp=cost_bp)
             robust[f"{window} months"][f"{sectors} sectors"] = performance(net, rf).loc["Sharpe ratio", "Portfolio"]
     st.table(pd.DataFrame.from_dict(robust, orient="index"))
 
     st.subheader("Full-period base case")
     _, base, _, _, base_rf, base_gross, _ = backtest(
-        prices, rates, cost_bp=cost_bp, start="2002-01-01", details=True,
+        sector_returns, rates, spy, cost_bp=cost_bp, start="2002-01-01", details=True,
     )
     st.caption("36-month lookback · 3 sectors · Monthly · January 2002 to December 2025")
     base_report = performance(base, base_rf).rename(columns={"Portfolio": "Portfolio net"})
@@ -221,7 +222,7 @@ with methodology:
     )
     st.write(
         "ETF returns use Yahoo Finance adjusted month-end closes. The sample ends in December 2025. "
-        "FRED’s 3-month T-bill discount yield (DTB3) at the prior month-end is converted to an estimated "
+        "FRED’s monthly 3-month T-bill rate (TB3MS) is divided by 1200 to estimate the "
         "one-month cash return. The beta-matched benchmark updates monthly and invests the portfolio’s "
         "estimated beta in SPY, with the balance in T-bills. Matching the estimated beta puts both portfolios "
         "on a similar market-risk footing at the start of each month. Exposures are uncapped."
