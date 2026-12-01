@@ -21,7 +21,9 @@ def backtest(sectors, rates, spy, lookback=36, sectors_held=3, frequency="Monthl
     market = returns["SPY"] - bills
     rolling_beta = returns.sub(bills, axis=0).rolling(36).cov(market).div(market.rolling(36).var(), axis=0)
     output = wealth(returns).rename_axis("Date"), returns, held.loc[result.index], rolling_beta, bills
-    return (*output, gross, result["turnover"]) if details else output
+    estimated_beta = result["beta_p"].rename("Portfolio estimated beta")
+    estimated_beta.index = estimated_beta.index - pd.DateOffset(months=1)
+    return (*output, gross, result["turnover"], estimated_beta) if details else output
 
 
 def performance(returns, bills):

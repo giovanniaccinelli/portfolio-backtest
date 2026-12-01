@@ -2,8 +2,8 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
-from app_backtest import BETA_BENCHMARK, SECTORS, backtest, performance
-from group_backtest import load_inputs
+from dashboard_backtest import BETA_BENCHMARK, SECTORS, backtest, performance
+from group_backtest import load_inputs, perf_stats
 
 st.set_page_config(page_title="Low-Beta Sectors", layout="wide")
 st.markdown("""
@@ -67,7 +67,7 @@ def load_data():
 
 try:
     sector_returns, rates, spy = load_data()
-    growth, returns, weights, rolling_beta, bills, gross, turnover = backtest(
+    growth, returns, weights, rolling_beta, bills, gross, turnover, estimated_beta = backtest(
         sector_returns, rates, spy, lookback, count, frequency, cost_bp=cost_bp, details=True,
     )
 except (ValueError, OSError, KeyError) as exc:
@@ -129,6 +129,21 @@ overview, holdings_tab, risk_tab, comparisons, methodology = st.tabs(
     ["Performance", "Holdings", "Market risk", "Comparisons", "Methodology"]
 )
 
+
+def show_cost_diagnostics(net, gross, rf, turnover):
+    drag_bp = 120_000 * (gross["Portfolio"] - net["Portfolio"]).mean()
+    annual_turnover = 12 * turnover.mean()
+    gross_alpha = perf_stats(gross["Portfolio"], rf, gross["SPY"])["Alpha (ann.)"]
+    break_even = (
+        f"{10_000 * gross_alpha / annual_turnover:,.0f} bp"
+        if annual_turnover > 0 and gross_alpha > 0 else "—"
+    )
+    drag_card, break_even_card = st.columns(2)
+    drag_card.metric("Annual trading-cost drag", f"{drag_bp:,.0f} bp")
+    break_even_card.metric("Estimated break-even one-way cost", break_even)
+    st.caption("Break-even cost divides gross annualized alpha by annualized turnover. It is an estimate based on this sample.")
+
+
 with overview:
     with st.container(key="performance"):
         st.subheader("Growth of 1.00 invested")
@@ -139,6 +154,7 @@ with overview:
         report = metrics.rename(columns={"Portfolio": "Portfolio net"})
         report.insert(0, "Portfolio gross", gross_metrics["Portfolio"])
         st.table(report)
+        show_cost_diagnostics(returns, gross, bills, turnover)
         active = returns["Portfolio"] - returns["SPY"]
         st.caption(
             f"The portfolio’s annualized return gap versus SPY is {12 * active.mean():+.2%}, "
@@ -174,12 +190,15 @@ with risk_tab:
         st.subheader("Rolling beta vs. SPY")
         st.caption("Realized beta over 36 months of excess returns. The lookback control sets the window used to select holdings.")
         st.altair_chart(style_chart(line_chart(rolling_beta.dropna(), "Beta")), theme=None)
+        st.subheader("Estimated portfolio beta")
+        st.caption("Shown in the month it is estimated. It sets the beta-matched benchmark’s SPY weight for the following month.")
+        st.line_chart(estimated_beta, height=230)
 
 with comparisons:
     st.subheader("Monthly vs. quarterly")
     comparison_rows = {}
     for schedule in ("Monthly", "Quarterly"):
-        _, net, _, _, rf, before_cost, traded = backtest(
+        _, net, _, _, rf, before_cost, traded, _ = backtest(
             sector_returns, rates, spy, lookback, count, schedule, cost_bp=cost_bp, details=True,
         )
         before = performance(before_cost, rf)
@@ -203,13 +222,14 @@ with comparisons:
     st.table(pd.DataFrame.from_dict(robust, orient="index"))
 
     st.subheader("Full-period base case")
-    _, base, _, _, base_rf, base_gross, _ = backtest(
+    _, base, _, _, base_rf, base_gross, base_turnover, _ = backtest(
         sector_returns, rates, spy, cost_bp=cost_bp, start="2002-01-01", details=True,
     )
     st.caption("36-month lookback · 3 sectors · Monthly · January 2002 to December 2025")
     base_report = performance(base, base_rf).rename(columns={"Portfolio": "Portfolio net"})
     base_report.insert(0, "Portfolio gross", performance(base_gross, base_rf)["Portfolio"])
     st.table(base_report)
+    show_cost_diagnostics(base, base_gross, base_rf, base_turnover)
 
 with methodology:
     st.subheader("Strategy and investor fit")
