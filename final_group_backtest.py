@@ -15,7 +15,7 @@ MARKET = 'SPY'
 
 START = '1998-12-01'
 
-END = '2025-12-31'
+END = '2026-12-01'
 
 LOOKBACK = 36
 
@@ -101,9 +101,13 @@ def fmt(table):
 
 
 def load_inputs():
-    prices = yf.download(TICKERS + [MARKET], start=START, end=END, interval="1mo",
-                         auto_adjust=True, progress=False)["Close"]
-    prices = prices[TICKERS + [MARKET]]
+    daily = yf.download(TICKERS + [MARKET], start=START, end=END, interval="1d",
+                        auto_adjust=True, progress=False)["Close"]
+    prices = daily.groupby(daily.index.to_period("M")).last()[TICKERS + [MARKET]]
+    prices.index = prices.index.to_timestamp()
+    expected = pd.date_range(START, END, freq="MS", inclusive="left")
+    if not prices.index.equals(expected) or prices.isna().any().any():
+        raise ValueError("Yahoo Finance did not return the full monthly price sample through November 2026.")
     tbill = pd.read_csv("https://fred.stlouisfed.org/graph/fredgraph.csv?id=TB3MS",
                         index_col=0, parse_dates=True)["TB3MS"]
     returns = (prices / prices.shift(1) - 1).dropna()

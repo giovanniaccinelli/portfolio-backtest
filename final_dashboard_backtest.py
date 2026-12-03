@@ -3,7 +3,7 @@
 import numpy as np
 import pandas as pd
 
-from group_backtest import COMMON_START, SECTORS, backtest as group_backtest, fmt, perf_stats, wealth
+from final_group_backtest import COMMON_START, SECTORS, backtest as group_backtest, fmt, perf_stats, wealth
 
 BETA_BENCHMARK = "Beta-matched SPY"
 

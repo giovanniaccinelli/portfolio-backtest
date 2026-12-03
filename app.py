@@ -2,8 +2,8 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
-from dashboard_backtest import BETA_BENCHMARK, SECTORS, backtest, performance
-from group_backtest import load_inputs, perf_stats
+from final_dashboard_backtest import BETA_BENCHMARK, SECTORS, backtest, performance
+from final_group_backtest import load_inputs, perf_stats
 
 st.set_page_config(page_title="Low-Beta Sectors", layout="wide")
 st.markdown("""
@@ -58,7 +58,7 @@ with st.container(key="controls"):
         help="How often the portfolio selects sectors and resets to equal weights.",
     )
     cost_bp = st.slider("Trading cost (basis points per purchase or sale)", 0, 50, 10)
-    st.caption("All settings use January 2004 through December 2025. The full-period base case is in Comparisons.")
+    st.caption("All settings use January 2004 through November 2026. The full-period base case is in Comparisons.")
 
 @st.cache_data(ttl=3600, show_spinner="Fetching Yahoo Finance and FRED data…")
 def load_data():
@@ -212,7 +212,7 @@ with comparisons:
     st.table(pd.DataFrame.from_dict(comparison_rows, orient="index"))
 
     st.subheader("Net Sharpe across all lookbacks and sector counts")
-    st.caption(f"{frequency} rebalancing at {cost_bp} bp per trade, January 2004 to December 2025.")
+    st.caption(f"{frequency} rebalancing at {cost_bp} bp per trade, January 2004 to November 2026.")
     robust = {}
     for window in (24, 36, 60):
         robust[f"{window} months"] = {}
@@ -225,7 +225,7 @@ with comparisons:
     _, base, _, _, base_rf, base_gross, base_turnover, _ = backtest(
         sector_returns, rates, spy, cost_bp=cost_bp, start="2002-01-01", details=True,
     )
-    st.caption("36-month lookback · 3 sectors · Monthly · January 2002 to December 2025")
+    st.caption("36-month lookback · 3 sectors · Monthly · January 2002 to November 2026")
     base_report = performance(base, base_rf).rename(columns={"Portfolio": "Portfolio net"})
     base_report.insert(0, "Portfolio gross", performance(base_gross, base_rf)["Portfolio"])
     st.table(base_report)
@@ -258,7 +258,7 @@ with methodology:
     st.write(
         "Yahoo Finance supplies dividend-adjusted monthly prices. Returns begin in January 1999, "
         "the full-period base case begins in January 2002, and interactive comparisons use "
-        "January 2004–December 2025. The group notebook approximates the monthly cash return by "
+        "January 2004–November 2026. The group notebook approximates the monthly cash return by "
         "dividing FRED’s same-month average three-month T-bill yield (TB3MS, in percent) by 1,200. "
         "The published average is a proxy for the month’s cash return."
     )
